@@ -1,0 +1,30 @@
+# ---
+# schema: .sigmaos-component JSON schema
+# ---
+
+[component]
+name = "sigmaos-trial"
+kind = "cli_tool"
+version = "1.0.0"
+format = "source"
+id = "sigmaos-trial"
+license = "GPL-3.0-or-later"
+description = "Trial-period tracker for components/features."
+
+[component.metadata]
+category = "sigmaos"
+branch = "main"
+docs = "github-wiki"
+
+[contract]
+provides = ["trial_tracker"]
+depends_on = []
+
+[maturity]
+status = "Stable"
+test_evidence = "bash -n clean; subcommands verified"
+next_milestone = "integration with component lifecycle"
+
+[capabilities]
+contract_version = "1.0.0"
+principles = ["DRY", "KISS", "SOLID"]

@@ -1,0 +1,71 @@
+#!/usr/bin/env bash
+# sigmaos-trial — SigmaOS trial-period tracker.
+#
+# Tracks time-limited trial state for components/features in
+# ~/.local/state/sigmaos/trials.tsv (name<TAB>start_epoch<TAB>days).
+#
+# Usage:
+#   sigmaos-trial start <name> <days>   Begin a trial
+#   sigmaos-trial status [name]         Show trial status (all if no name)
+#   sigmaos-trial list                  List all trials
+#   sigmaos-trial end <name>            Remove a trial
+set -euo pipefail
+
+DB="${SIGMAOS_TRIALS_DB:-$HOME/.local/state/sigmaos/trials.tsv}"
+
+usage() { sed -n '2,12p' "$0"; }
+
+cmd="${1:-status}"
+case "$cmd" in -h|--help|help) usage; exit 0 ;; esac
+
+mkdir -p "$(dirname "$DB")"
+touch "$DB"
+
+now="$(date +%s)"
+
+remaining() { # name days -> days left (negative = expired)
+    local name="$1" days="$2" start
+    start="$(awk -F'\t' -v n="$name" '$1==n {print $2}' "$DB" | tail -1)"
+    [[ -n "$start" ]] || return 1
+    echo $(( days - (now - start) / 86400 ))
+}
+
+case "$cmd" in
+    start)
+        name="${2:-}"; days="${3:-}"
+        [[ -n "$name" && "$days" =~ ^[0-9]+$ ]] || { echo "[trial] usage: sigmaos-trial start <name> <days>" >&2; exit 2; }
+        grep -v "^$name	" "$DB" > "$DB.tmp" 2>/dev/null || true
+        mv "$DB.tmp" "$DB"
+        printf '%s\t%s\t%s\n' "$name" "$now" "$days" >> "$DB"
+        echo "[trial] started '$name' for $days days"
+        ;;
+    status)
+        name="${2:-}"
+        if [[ -n "$name" ]]; then
+            line="$(awk -F'\t' -v n="$name" '$1==n' "$DB" | tail -1)"
+            [[ -n "$line" ]] || { echo "[trial] no trial named: $name" >&2; exit 1; }
+            IFS=$'\t' read -r n start days <<< "$line"
+            left=$(( days - (now - start) / 86400 ))
+            echo "$n: $left days remaining (of $days)"
+            [[ $left -le 0 ]] && echo "  EXPIRED" >&2
+        else
+            [[ -s "$DB" ]] || { echo "[trial] no trials"; exit 0; }
+            while IFS=$'\t' read -r n start days; do
+                left=$(( days - (now - start) / 86400 ))
+                printf '%-20s %4d days left%s\n' "$n" "$left" "$([[ $left -le 0 ]] && echo ' (EXPIRED)')"
+            done < "$DB"
+        fi
+        ;;
+    list)
+        [[ -s "$DB" ]] || { echo "[trial] no trials"; exit 0; }
+        cut -f1 "$DB"
+        ;;
+    end)
+        name="${2:-}"
+        [[ -n "$name" ]] || { echo "[trial] usage: sigmaos-trial end <name>" >&2; exit 2; }
+        grep -v "^$name	" "$DB" > "$DB.tmp" || true
+        mv "$DB.tmp" "$DB"
+        echo "[trial] ended '$name'"
+        ;;
+    *) echo "[trial] unknown command: $cmd" >&2; usage >&2; exit 2 ;;
+esac
