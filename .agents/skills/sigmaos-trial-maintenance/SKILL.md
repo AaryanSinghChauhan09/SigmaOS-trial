@@ -1,6 +1,6 @@
 ---
 name: sigmaos-trial-maintenance
-description: Maintain SigmaOS-trial (sigmaos): Trial-period tracker for components/features.
+description: "Maintain SigmaOS-trial (sigmaos): Trial-period tracker for components/features."
 ---
 
 # SigmaOS-trial Maintenance & Parity Skill
