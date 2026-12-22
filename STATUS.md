@@ -15,7 +15,7 @@
 
 ## Contract
 
-- Provides:  trial_tracker
+- Provides:  `trial_tracker`
 - Depends on:  
 - Interconnect hook: `tools-sigmaos.sh`
 
