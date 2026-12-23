@@ -3,7 +3,7 @@
 # ---
 
 [component]
-name = "sigmaos-trial"
+name = "SigmaOS-trial"
 kind = "cli_tool"
 version = "1.0.0"
 format = "source"
